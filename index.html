@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mect e a Educação Mediática</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --azul-play: #2196F3;
+            --cor-fundo: #FFFDE7;
+            --cor-vitoria: #4CAF50;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+            font-family: 'Fredoka One', cursive;
+            background-color: var(--cor-fundo);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #menu-principal { text-align: center; width: 90%; max-width: 800px; display: block; }
+        .titulo { font-size: clamp(32px, 8vw, 60px); margin-bottom: 40px; line-height: 1.2; }
+        .titulo span:nth-child(1) { color: #FF5722; }
+        .titulo span:nth-child(2) { color: #4CAF50; }
+        .titulo span:nth-child(3) { color: #E91E63; }
+        .titulo .ed { color: #FFC107; }
+        .titulo .med { color: #9C27B0; }
+
+        .container-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+        .btn {
+            border: none;
+            border-radius: 20px;
+            padding: 15px 30px;
+            font-size: 22px;
+            font-family: 'Fredoka One', cursive;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 8px 0 rgba(0,0,0,0.1);
+        }
+        .btn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0,0,0,0.1); }
+        .btn-opcoes { background-color: #FF9800; color: white; }
+        .btn-play { background-color: var(--azul-play); color: white; padding: 25px 60px; font-size: 35px; }
+
+        /* Modais e Overlays */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: none;
+            justify-content: center; align-items: center; z-index: 100;
+        }
+        .modal { background: white; padding: 30px; border-radius: 30px; text-align: center; border: 8px solid #2196F3; width: 300px; }
+        .btn-idioma { display: block; width: 100%; margin: 10px 0; padding: 12px; border-radius: 15px; border: 2px solid #ddd; font-size: 18px; cursor: pointer; font-family: 'Fredoka One', cursive; }
+
+        /* Tela História e Desafios */
+        #tela-historia, #tela-pergunta, #tela-quiz {
+            display: none;
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 100%;
+        }
+        .container-personagem {
+            position: absolute;
+            bottom: 30px; left: 30px; width: 150px; height: 150px;
+            border: 5px solid #2196F3; border-radius: 20px; background: #fff; overflow: hidden; z-index: 2;
+        }
+        .container-personagem img { width: 100%; height: 100%; object-fit: cover; }
+        .balao-dialogo {
+            position: absolute;
+            bottom: 30px; left: 200px; right: 30px;
+            background: white; border: 5px solid #4CAF50; border-radius: 25px;
+            padding: 20px; min-height: 120px; display: flex;
+            flex-direction: column; justify-content: space-between; z-index: 1;
+        }
+        .texto-dialogo { font-size: 20px; color: #333; margin-bottom: 15px; }
+
+        /* Jogo da Memória */
+        #tela-jogo { display: none; text-align: center; width: 95%; max-width: 500px; padding: 20px; }
+        .tabuleiro { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; }
+        .carta {
+            aspect-ratio: 1;
+            background-color: #2196F3; border-radius: 12px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 35px; color: transparent; cursor: pointer;
+            box-shadow: 0 5px 0 #0d47a1;
+        }
+        .carta.virada, .carta.par-encontrado {
+            background-color: #fff;
+            border: 3px solid #2196F3; color: initial; box-shadow: none; cursor: default;
+        }
+        .carta.par-encontrado { border-color: #4CAF50; background-color: #E8F5E9; }
+
+        /* Botões de Resposta */
+        .opcoes-resposta { display: flex; gap: 10px; justify-content: center; }
+        .btn-resp { padding: 10px 20px; border-radius: 15px; border: none; color: white; cursor: pointer; font-family: 'Fredoka One'; font-size: 18px; }
+        .btn-sim { background-color: #4CAF50; }
+        .btn-nao { background-color: #F44336; }
+
+        #licao-final { display: none; text-align: center; padding: 40px; max-width: 600px; }
+    </style>
+</head>
+<body>
+
+    <div id="menu-principal">
+        <h1 class="titulo">
+            <span>M</span><span>e</span><span>c</span><span>t</span> <br>
+            <span class="ed">e a Educação</span> <br>
+            <span class="med">Mediática</span>
+        </h1>
+        <div class="container-botoes">
+            <button class="btn btn-opcoes" onclick="abrirModal('modal-opcoes')">Opções</button>
+            <button class="btn btn-play" onclick="abrirModal('modal-idioma-antes')">PLAY</button>
+            <button class="btn btn-creditos" onclick="alert('Criado por: João Carlos | Linguagem padrão (PT-BR) |Demais liguagems em desenvolvimento Formato: Html5')">Créditos</button>
+        </div>
+    </div>
+
+    <div id="modal-idioma-antes" class="overlay">
+        <div class="modal">
+            <h2 id="txt-escolha">Escolha seu Idioma</h2>
+            <button class="btn-idioma" onclick="iniciarHistoria('pt')">🇧🇷 Português</button>
+            <button class="btn-idioma" onclick="iniciarHistoria('en')">🇺🇸 English</button>
+            <button class="btn-idioma" onclick="iniciarHistoria('es')">🇪🇸 Español</button>
+        </div>
+    </div>
+
+    <div id="modal-opcoes" class="overlay">
+        <div class="modal">
+            <h2>Opções</h2>
+            <h3>Sensibilidade</h3>
+            <input type="range" style="width:100%">
+            <button class="btn-idioma" onclick="fecharModais()">Fechar</button>
+        </div>
+    </div>
+
+    <div id="tela-historia">
+        <div class="container-personagem">
+            <img id="img-personagem" src="https://imgcdn.stablediffusionweb.com/2025/9/9/e6a077b2-aa5e-4175-bd1b-e50a8aaa171a.jpg" alt="Mect">
+        </div>
+        <div class="balao-dialogo">
+            <p class="texto-dialogo" id="caixa-texto">...</p>
+            <button class="btn btn-opcoes" style="font-size:16px; align-self:flex-end" id="btn-avancar" onclick="proximoDialogo()">Próximo</button>
+        </div>
+    </div>
+
+    <div id="tela-jogo">
+        <h2 id="titulo-jogo" style="color:#2196F3; margin:0">Ajude o Mect!</h2>
+        <p id="placar" style="margin:5px 0">Encontre os pares!</p>
+        <div class="tabuleiro" id="tabuleiro"></div>
+    </div>
+
+    <div id="tela-pergunta" class="overlay" style="background:rgba(0,0,0,0.9)">
+        <div class="container-personagem">
+            <img src="https://imgcdn.stablediffusionweb.com/2025/9/9/e6a077b2-aa5e-4175-bd1b-e50a8aaa171a.jpg" alt="Mect">
+        </div>
+        <div class="balao-dialogo">
+            <p id="icone-par" style="font-size:40px; margin:0">📚</p>
+            <p class="texto-dialogo" id="texto-pergunta">Pergunta aqui...</p>
+            <div class="opcoes-resposta">
+                <button class="btn-resp btn-sim" onclick="responderCarta(true)">SIM</button>
+                <button class="btn-resp btn-nao" onclick="responderCarta(false)">NÃO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="tela-quiz" class="overlay" style="background:rgba(0,0,0,0.9); display:none;">
+        <div class="container-personagem">
+            <img src="https://imgcdn.stablediffusionweb.com/2025/9/9/e6a077b2-aa5e-4175-bd1b-e50a8aaa171a.jpg" alt="Mect">
+        </div>
+        <div class="balao-dialogo">
+            <span id="progresso-quiz" style="color:#FF9800; font-size:14px; font-weight:bold;">Pergunta 1 de 30</span>
+            <p class="texto-dialogo" id="texto-quiz">Pergunta do Quiz...</p>
+            <div class="opcoes-resposta">
+                <button class="btn-resp btn-sim" onclick="responderQuiz(true)">SIM</button>
+                <button class="btn-resp btn-nao" onclick="responderQuiz(false)">NÃO</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="licao-final">
+        <h1 style="color:#4CAF50">Parabéns, Detetive! 🏆</h1>
+        <div style="background:white; padding:20px; border-radius:20px; border:5px solid #FFC107">
+            <p id="texto-licao" style="font-size:20px; line-height:1.5">
+                Você concluiu todos os desafios do Mect! Agora você aprendeu a navegar com responsabilidade, identificar informações falsas e proteger seus dados. Continue usando a tecnologia com sabedoria!
+            </p>
+        </div>
+        <br>
+        <button class="btn btn-play" onclick="location.reload()">Jogar de Novo</button>
+    </div>
+
+    <script>
+        let idiomaAtual = 'pt';
+        let indiceDialogo = 0;
+        let paresEncontrados = 0;
+        let cartasSelecionadas = [];
+        let bloqueiaClique = false;
+        let iconeAtualAtivo = '';
+        let indiceQuiz = 0;
+
+        const icones = ['📚', '📰', '💻', '🔍', '📺', '📱', '🎬', '💡'];
+        
+        const respostasCorretasCartas = {
+            '📚': false, '📰': true, '💻': false, '🔍': true,
+            '📺': false, '📱': false, '🎬': true, '💡': true
+        };
+
+        const textos = {
+            pt: {
+                pular: "Próximo", escolha: "Escolha o Idioma",
+                historia: [
+                    "Olá! Eu sou o Mect, estou tentando aprender o que é Educação Mediática!",
+                    "Você pode me ajudar? Encontre os pares no jogo e me ajude a lembrar dos conceitos!",
+                    "Mect significa: Mídias com Educação para Cidadania e Tecnologias!",
+                    "Vamos lá explorar e aprender a usar as telas de forma consciente!"
+                ],
+                perguntasCartas: {
+                    '📚': "Toda história que lemos em livros ou telas é sempre verdade?",
+                    '📰': "As notícias servem para nos contar o que acontece no mundo?",
+                    '💻': "Devemos clicar em qualquer botão colorido que brilha na tela?",
+                    '🔍': "Devemos checar se uma foto é real?",
+                    '📺': "Os desenhos animados são como a vida real?",
+                    '📱': "Podemos falar nosso nome para estranhos em jogos de celular?",
+                    '🎬': "Os vídeos podem ser editados para parecerem verdadeiros?",
+                    '💡': "Devemos pensar um pouquinho antes de acreditar em tudo o que vemos?"
+                },
+                explicacoesCartas: {
+                    '📚': "Muitas histórias são inventadas e servem para nossa imaginação se divertir!",
+                    '📰': "As notícias nos mantêm informados sobre os fatos reais do mundo.",
+                    '💻': "Botões brilhantes podem ser anúncios falsos ou vírus. Cuidado!",
+                    '🔍': "Hoje em dia é fácil mudar fotos no computador, temos que investigar!",
+                    '📺': "Os desenhos são criados por artistas e usam muita imaginação.",
+                    '📱': "Segurança em primeiro lugar: nunca dê dados pessoais para estranhos online!",
+                    '🎬': "Existem truques de edição que mudam o que as pessoas dizem em vídeos.",
+                    '💡': "Pensar um pouquinho ajuda a não cair em mentiras na internet."
+                }
+            },
+            en: {
+                pular: "Next", escolha: "Choose Language",
+                historia: [
+                    "Hi! I'm Mect. I'm trying to learn about Media Literacy!",
+                    "Can you help me? Find the pairs in the game!",
+                    "Mect stands for: Media with Education for Citizenship and Technologies!",
+                    "Let's explore and learn to use screens wisely!"
+                ],
+                perguntasCartas: {
+                    '📚': "Is every story we read in books real?",
+                    '📰': "Do news tell us what is happening in the world?",
+                    '💻': "Should we click on any shiny colorful button on the screen?",
+                    '🔍': "Should we check if a photo is real?",
+                    '📺': "Are cartoons like real life?",
+                    '📱': "Can we tell our name to strangers in mobile games?",
+                    '🎬': "Can videos be edited to look real?",
+                    '💡': "Should we think a little bit before believing everything we see?"
+                },
+                explicacoesCartas: {
+                    '📚': "Many stories are fictional, meant for fun!",
+                    '📰': "News keep us informed about real things.",
+                    '💻': "Shiny buttons can be fake ads or traps.",
+                    '🔍': "Nowadays it's easy to change pictures, investigate!",
+                    '📺': "Cartoons are made using imagination.",
+                    '📱': "Safety first: never share personal data with strangers!",
+                    '🎬': "Editing tricks can change what people said.",
+                    '💡': "Thinking prevents us from falling for internet lies."
+                }
+            },
+            es: {
+                pular: "Siguiente", escolha: "Elige el Idioma",
+                historia: [
+                    "¡Hola! Soy Mect. ¡Estoy intentando aprender sobre Educación Mediática!",
+                    "¿Me podéis ayudar? ¡Encuentra las parejas!",
+                    "¡Mect significa: Medios con Educación para la Ciudadanía y las Tecnologías!",
+                    "¡Vamos a aprender a usar las pantallas con inteligencia!"
+                ],
+                perguntasCartas: {
+                    '📚': "¿Toda historia que leemos es verdad?",
+                    '📰': "¿Las noticias sirven para contarnos lo que pasa en el mundo?",
+                    '💻': "¿Debemos hacer clic en cualquier botón brilhante?",
+                    '🔍': "¿Debemos comprobar si una foto es real?",
+                    '📺': "¿Los dibujos animados son como la vida real?",
+                    '📱': "¿Podemos decir nuestro nombre a desconocidos?",
+                    '🎬': "¿Se pueden editar vídeos para que parezcan reales?",
+                    '💡': "¿Debemos pensar un poco antes de creer todo?"
+                },
+                explicacoesCartas: {
+                    '📚': "¡Muchas historias son ficticias!",
+                    '📰': "Las noticias nos mantienen informados de hechos reales.",
+                    '💻': "Los botones brillantes pueden ser trampas.",
+                    '🔍': "¡Hoy en día es fácil cambiar fotos!",
+                    '📺': "Los dibujos están hechos usando imaginación.",
+                    '📱': "¡Nunca des datos a desconocidos online!",
+                    '🎬': "Hay trucos de edición que cambian los vídeos.",
+                    '💡': "Pensar un poco ayuda a no caer en mentiras."
+                }
+            }
+        };
+
+        // BANCO DE 30 PERGUNTAS SOBRE EDUCAÇÃO MEDIÁTICA
+        const quizPerguntas = [
+            { pergunta: "1. Devo compartilhar uma notícia sem ler o texto completo?", resposta: false, explicacao: "Sempre leia a matéria completa antes de repassar!" },
+            { pergunta: "2. É seguro usar a mesma senha simples em todas as redes sociais?", resposta: false, explicacao: "Crie senhas fortes e diferentes para cada conta." },
+            { pergunta: "3. Devemos pedir ajuda a um adulto quando vemos algo estranho na internet?", resposta: true, explicacao: "Adultos de confiança ajudam a resolver problemas digitais." },
+            { pergunta: "4. Qualquer imagem postada na internet é 100% verdadeira?", resposta: false, explicacao: "Imagens podem ser modificadas com edição ou Inteligência Artificial." },
+            { pergunta: "5. Perfis com selo oficial são mais confiáveis que perfis sem verificação?", resposta: true, explicacao: "Verificações oficiais ajudam a confirmar a identidade do perfil." },
+            { pergunta: "6. Posso passar meu endereço para ganhar um prêmio num jogo online?", resposta: false, explicacao: "Nunca compartilhe dados pessoais na internet!" },
+            { pergunta: "7. O cyberbullying (ofensas virtuais) traz consequências sérias na vida real?", resposta: true, explicacao: "Respeito e empatia valem dentro e fora das redes." },
+            { pergunta: "8. É importante checar a data de uma notícia antiga que voltou a circular?", resposta: true, explicacao: "Notícias antigas fora de contexto podem gerar confusão." },
+            { pergunta: "9. Devo aceitar pedidos de amizade de pessoas totalmente desconhecidas?", resposta: false, explicacao: "Conecte-se apenas com pessoas que você conhece bem na vida real." },
+            { pergunta: "10. Usar telas por muitas horas antes de dormir pode atrapalhar o sono?", resposta: true, explicacao: "A luz azul das telas interfere no descanso do corpo." },
+            { pergunta: "11. Ofertas de celulares ou brinquedos grátis costumam ser golpes?", resposta: true, explicacao: "Quando a oferta é boa demais, desconfie!" },
+            { pergunta: "12. Vídeos gerados por Inteligência Artificial (Deepfakes) podem parecer reais?", resposta: true, explicacao: "Tecnologias atuais conseguem recriar vozes e rostos reais." },
+            { pergunta: "13. Posso publicar fotos dos meus amigos sem pedir permissão a eles?", resposta: false, explicacao: "Respeite a privacidade e a imagem das outras pessoas." },
+            { pergunta: "14. A internet esquece facilmente tudo o que é publicado nela?", resposta: false, explicacao: "O que vai para a internet pode deixar pegadas digitais permanentes." },
+            { pergunta: "15. Checar a fonte da informação é um passo importante do 'Detetive Mediático'?", resposta: true, explicacao: "Fontes confiáveis garantem informações corretas." },
+            { pergunta: "16. Mensagens urgentes pedindo dinheiro em nome de parentes exigem confirmação por ligação?", resposta: true, explicacao: "Golpistas costumam se passar por familiares. Confirme sempre por chamada!" },
+            { pergunta: "17. Devemos fechar pop-ups ou anúncios suspeitos sem clicar neles?", resposta: true, explicacao: "Evite clicar em links desconhecidos para prevenir vírus." },
+            { pergunta: "18. Redes sociais são adequadas para crianças de qualquer idade?", resposta: false, explicacao: "Redes têm idade mínima por motivos de segurança e privacidade." },
+            { pergunta: "19. É saudável fazer pausas no uso da tecnologia para brincar ao ar livre?", resposta: true, explicacao: "O equilíbrio entre o mundo digital e real é fundamental." },
+            { pergunta: "20. Posso copiar o texto inteiro da internet para meu trabalho escolar sem citar o autor?", resposta: false, explicacao: "Copiar sem dar o crédito se chama plágio!" },
+            { pergunta: "21. A opinião de um influenciador digital é sempre baseada em fatos científicos?", resposta: false, explicacao: "Opiniões pessoais nem sempre são verdades comprovadas." },
+            { pergunta: "22. Os algoritmos das redes mostram mais conteúdos parecidos com o que já gostamos?", resposta: true, explicacao: "As telas criam 'bolhas' exibindo conteúdos do nosso interesse." },
+            { pergunta: "23. Se recebo um link estranho por mensagem de um amigo, devo clicar imediatamente?", resposta: false, explicacao: "A conta do amigo pode ter sido hackeada. Pergunte antes!" },
+            { pergunta: "24. É importante configurar as opções de privacidade nos jogos e aplicativos?", resposta: true, explicacao: "Controlar quem vê seus dados aumenta sua proteção." },
+            { pergunta: "25. Denunciar conteúdos ofensivos ou violentos nas plataformas ajuda a melhorar a rede?", resposta: true, explicacao: "Usar os botões de denúncia torna a internet mais segura para todos." },
+            {pergunta:  "26. Jogos online que pedem compras com dinheiro real devem ter autorização dos responsáveis?", resposta: true, explicacao: "Sempre consulte os pais antes de fazer qualquer transação." },
+            { pergunta: "27. Notícias verdadeiras costumam usar títulos chamativos com exageros emocionais?", resposta: false, explicacao: "Títulos apelativos ('clickbaits') geralmente buscam cliques em notícias falsas." },
+            { pergunta: "28. É possível aprender coisas úteis e divertidas através das mídias digitais?", resposta: true, explicacao: "Com uso consciente, a internet é uma grande ferramenta de aprendizado!" },
+            { pergunta: "29. Desligar as notificações durante os estudos ajuda a manter o foco?", resposta: true, explicacao: "Diminuir distrações melhora a atenção e o rendimento." },
+            { pergunta: "30. Ser um cidadão digital significa ter atitudes respeitosas e éticas na internet?", resposta: true, explicacao: "Cidadania digital é agir com responsabilidade no ambiente virtual!" }
+        ];
+
+        function abrirModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function fecharModais() { document.querySelectorAll('.overlay').forEach(o => o.style.display = 'none'); }
+ 
+  function iniciarHistoria(lang) {
+            idiomaAtual = lang;
+            fecharModais();
+            document.getElementById('menu-principal').style.display = 'none';
+            document.getElementById('tela-historia').style.display = 'block';
+            mostrarDialogo();
+        }
+
+        function mostrarDialogo() {
+            document.getElementById('caixa-texto').innerText = textos[idiomaAtual].historia[indiceDialogo];
+            document.getElementById('btn-avancar').innerText = textos[idiomaAtual].pular;
+        }
+  function proximoDialogo() {
+            indiceDialogo++;
+            if (indiceDialogo < textos[idiomaAtual].historia.length) {
+                mostrarDialogo();
+            } else {
+                document.getElementById('tela-historia').style.display = 'none';
+                montarJogo();
+            }
+        }
+
+        function montarJogo() {
+            document.getElementById('tela-jogo').style.display = 'block';
+            const tabuleiro = document.getElementById('tabuleiro');
+            tabuleiro.innerHTML = '';
+            let deck = [...icones, ...icones].sort(() => Math.random() - 0.5);
+            deck.forEach(icon => {
+              const card = document.createElement('div');
+                card.classList.add('carta');
+                card.dataset.icon = icon;
+                card.innerText = '❓';
+                card.onclick = () => virar(card);
+                tabuleiro.appendChild(card);
+            });
+        }
+
+        function virar(card) {
+            if (bloqueiaClique || card.classList.contains('virada')) return;
+            card.classList.add('virada');
+            card.innerText = card.dataset.icon;
+            cartasSelecionadas.push(card);
+            if (cartasSelecionadas.length === 2) checar();
+        }
+
+        function checar() {
+            bloqueiaClique = true;
+            let [c1, c2] = cartasSelecionadas;
+            if (c1.dataset.icon === c2.dataset.icon) {
+                c1.classList.add('par-encontrado');
+                c2.classList.add('par-encontrado');
+                setTimeout(() => dispararPerguntaCarta(c1.dataset.icon), 500);
+            } else {
+                setTimeout(() => {
+                    c1.classList.remove('virada'); c2.classList.remove('virada');
+                    c1.innerText = '❓'; c2.innerText = '❓';
+                    bloqueiaClique = false;
+                }, 1000);
+            }
+            cartasSelecionadas = [];
+        }
+
+        function dispararPerguntaCarta(icon) {
+            iconeAtualAtivo = icon;
+            document.getElementById('icone-par').innerText = icon;
+            document.getElementById('texto-pergunta').innerText = textos[idiomaAtual].perguntasCartas[icon];
+            document.getElementById('tela-pergunta').style.display = 'flex';
+        }
+
+        function responderCarta(opcaoEscolhida) {
+            const respostaCerta = respostasCorretasCartas[iconeAtualAtivo];
+            if (opcaoEscolhida === respostaCerta) {
+                alert("Parabéns! Você acertou! 🎉\n\n" + textos[idiomaAtual].explicacoesCartas[iconeAtualAtivo]);
+            } else {
+                alert("Ah, não foi dessa vez! O Mect explica:\n\n" + textos[idiomaAtual].explicacoesCartas[iconeAtualAtivo]);
+            }
+
+            document.getElementById('tela-pergunta').style.display = 'none';
+            paresEncontrados++;
+            bloqueiaClique = false;
+
+            if (paresEncontrados=== 8) {
+                iniciarQuiz();
+            }
+        }
+
+        /* LÓGICA DO QUIZ DE 30 PERGUNTAS */
+        function iniciarQuiz() {
+            document.getElementById('tela-jogo').style.display = 'none';
+            document.getElementById('tela-quiz').style.display = 'flex';
+            indiceQuiz = 0;
+            carregarPerguntaQuiz();
+        }
+
+        function carregarPerguntaQuiz() {
+            const p = quizPerguntas[indiceQuiz];
+            document.getElementById('progresso-quiz').innerText = `Pergunta ${indiceQuiz + 1} de ${quizPerguntas.length}`;
+            document.getElementById('texto-quiz').innerText = p.pergunta;
+        }
+
+        function responderQuiz(opcaoEscolhida) {
+            const p = quizPerguntas[indiceQuiz];
+            if (opcaoEscolhida === p.resposta) {
+                alert("Correto! 👏\n\n" + p.explicacao);
+            } else {
+                alert("Ops! Resposta incorreta.\n\n" + p.explicacao);
+            }
+
+            indiceQuiz++;
+            if (indiceQuiz < quizPerguntas.length) {
+                carregarPerguntaQuiz();
+            } else {finalizarJogo();
+            }
+        }
+
+        function finalizarJogo() {
+            document.getElementById('tela-quiz').style.display = 'none';
+            document.getElementById('licao-final').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+                  
